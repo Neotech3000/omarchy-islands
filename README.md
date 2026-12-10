@@ -8,9 +8,9 @@ See the [full plugin specification](docs/specification.html) or the [PDF version
 
 ![The three islands up close](bar.png)
 
-[![Desktop screenshot](assets/islands-demo.jpg)](assets/islands-demo.mp4)
+![Desktop screenshot](assets/islands-demo.jpg)
 
-[Watch the 10-second desktop demo](assets/islands-demo.mp4).
+![10-second Islands desktop demo](assets/islands-demo.gif)
 
 Islands is a full bar, not a widget. It uses your existing widgets and layout, so everything you've added to the bar keeps working. Corners follow your Hyprland window rounding and the gaps line up with your window gaps.
 
