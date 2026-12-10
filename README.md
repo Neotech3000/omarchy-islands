@@ -8,6 +8,10 @@ See the [full plugin specification](docs/specification.html) or the [PDF version
 
 ![The three islands up close](bar.png)
 
+[![Sanitized desktop screenshot](assets/islands-demo.jpg)](assets/islands-demo.mp4)
+
+[Watch the 10-second desktop demo](assets/islands-demo.mp4). Personal desktop labels are blurred.
+
 Islands is a full bar, not a widget. It uses your existing widgets and layout, so everything you've added to the bar keeps working. Corners follow your Hyprland window rounding and the gaps line up with your window gaps.
 
 ## Requirements
@@ -17,8 +21,6 @@ Islands is a full bar, not a widget. It uses your existing widgets and layout, s
 ## Installation
 
 ```sh
-# For this private GitHub repository, configure GitHub CLI credentials for Git once:
-gh auth setup-git
 omarchy plugin add https://github.com/Neotech3000/omarchy-islands.git --enable
 omarchy bar use neotech3000.islands
 ```
