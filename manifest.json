@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "neotech3000.islands",
+  "name": "Islands",
+  "version": "1.2.0",
+  "author": "Neotech3000",
+  "license": "MIT",
+  "description": "A customized Omarchy bar with hover-prioritized floating islands.",
+  "kinds": [
+    "bar"
+  ],
+  "entryPoints": {
+    "bar": "Bar.qml"
+  }
+}

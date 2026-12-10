@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Islands — Plugin Specification</title>
+  <style>
+    @page { size: A4; margin: 16mm 17mm 18mm; }
+    :root { color-scheme: light; --ink: #17212b; --muted: #516170; --accent: #087f8c; --line: #d7e0e6; --wash: #eff6f7; }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); font: 10.5pt/1.52 "Inter", "Liberation Sans", sans-serif; }
+    h1, h2, h3 { line-height: 1.18; page-break-after: avoid; }
+    h1 { margin: 0 0 8mm; font-size: 34pt; letter-spacing: -1.2pt; }
+    h2 { margin: 0 0 5mm; padding-bottom: 2mm; border-bottom: 1px solid var(--line); font-size: 19pt; }
+    h3 { margin: 6mm 0 2mm; color: #203847; font-size: 12.5pt; }
+    p { margin: 2.5mm 0; }
+    ul, ol { margin: 2mm 0 4mm; padding-left: 6mm; }
+    li { margin: 1.1mm 0; }
+    code { font: 9.2pt "Liberation Mono", monospace; color: #064d59; }
+    pre { padding: 4mm; border: 1px solid var(--line); border-radius: 2mm; background: #f5f8fa; font: 8.5pt/1.45 "Liberation Mono", monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+    table { width: 100%; margin: 3mm 0 5mm; border-collapse: collapse; font-size: 9.3pt; }
+    th, td { padding: 2.2mm 2.4mm; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { background: var(--wash); color: #203847; }
+    .cover { min-height: 250mm; display: flex; flex-direction: column; justify-content: center; page-break-after: always; }
+    .eyebrow { margin-bottom: 6mm; color: var(--accent); font-size: 10pt; font-weight: 700; letter-spacing: 1.5pt; text-transform: uppercase; }
+    .subtitle { max-width: 150mm; color: var(--muted); font-size: 15pt; }
+    .meta { margin-top: 10mm; padding: 5mm; border-left: 3px solid var(--accent); background: var(--wash); }
+    .hero { display: block; width: 100%; max-height: 36mm; margin-top: 9mm; object-fit: cover; border-radius: 2mm; }
+    .section { margin-bottom: 7mm; }
+    .page { break-before: page; }
+    .note { padding: 3mm 4mm; border-left: 3px solid var(--accent); background: var(--wash); }
+    .small { color: var(--muted); font-size: 9pt; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10mm; align-items: start; }
+    .two-col > * { break-inside: avoid; }
+    a { color: #056b78; text-decoration: none; }
+    @media screen {
+      body { max-width: 190mm; margin: 14mm auto; padding: 0 10mm; }
+      .cover { min-height: 230mm; }
+    }
+  </style>
+</head>
+<body>
+  <section class="cover">
+    <div class="eyebrow">Omarchy Shell Plugin · Technical Specification</div>
+    <h1>Islands</h1>
+    <p class="subtitle">A customized full-bar replacement that separates Omarchy’s left, center, and right bar regions into floating, theme-aware islands.</p>
+    <div class="meta">
+      <strong>Plugin ID:</strong> <code>neotech3000.islands</code><br>
+      <strong>Release:</strong> 1.2.0 · <strong>Document date:</strong> 9 December 2026<br>
+      <strong>Target:</strong> Omarchy Quattro · QML/Quickshell
+    </div>
+    <img class="hero" src="../bar.png" alt="Islands bar example">
+    <p class="small">Forked from Islands by Daniel Lobo (MIT). Bar implementation derives from Omarchy’s MIT-licensed bar.</p>
+  </section>
+
+  <section class="section">
+    <h2>1. Purpose and scope</h2>
+    <p>Islands is a <strong>complete replacement bar</strong>, not a single widget. It renders the configured Omarchy bar layout as independent rounded surfaces, leaving visible gaps between sections. It continues to use the host’s configured widgets, theme, monitor state, and shell actions rather than introducing a separate widget catalogue.</p>
+    <p>This fork retains upstream Omarchy 4.6 and Qt 6.12 compatibility and adds a collision-aware horizontal layout: the pointer-focused island receives priority for width, the center anchor is reserved, and modules that cannot fit are hidden as whole units instead of being clipped.</p>
+    <p class="note"><strong>Out of scope:</strong> changing Omarchy’s packaged files, providing widgets’ private services, or managing the user’s other shell plugins.</p>
+  </section>
+
+  <section class="section">
+    <h2>2. Package identity</h2>
+    <table>
+      <tbody>
+        <tr><th>Manifest ID</th><td><code>neotech3000.islands</code></td></tr>
+        <tr><th>Display name</th><td>Islands</td></tr>
+        <tr><th>Version</th><td>1.2.0</td></tr>
+        <tr><th>Plugin kind</th><td><code>bar</code> (replaces the full Omarchy bar)</td></tr>
+        <tr><th>Entry point</th><td><code>Bar.qml</code></td></tr>
+        <tr><th>Core files</th><td><code>Bar.qml</code>, <code>BarModel.js</code>, <code>manifest.json</code></td></tr>
+        <tr><th>License</th><td>MIT; original author and Omarchy-derived code attribution retained in <code>LICENSE</code>.</td></tr>
+        <tr><th>Runtime</th><td>Omarchy shell / Quickshell, Qt Quick, Hyprland integration, and Omarchy’s <code>qs.Commons</code> and <code>qs.Ui</code> modules.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="section page">
+    <h2>3. Layout and rendering</h2>
+    <h3>Bar regions</h3>
+    <p>Each monitor receives a bar surface. Horizontal layouts render left and right islands plus one center island. The center island can contain <code>centerBegin</code>, <code>center</code>, and <code>centerEnd</code> entries; the tray is rendered in its host drawer. Vertical bar positions use a corresponding column layout.</p>
+    <p>The host supplies the bar configuration and enabled-widget registry. Islands builds module lists from that configuration, creates each active module through a loader, and injects the restricted per-plugin bar facade. The center anchor is selected by Omarchy’s <code>centerAnchor</code> setting.</p>
+    <h3>Width budgeting</h3>
+    <ol>
+      <li>Calculate the usable width after outer padding and minimum island gaps.</li>
+      <li>Reserve the center anchor where the available span permits it.</li>
+      <li>Allocate remaining width to the edge and center module lists. When the pointer is over an island, give that region priority.</li>
+      <li>Keep a contiguous run of modules from each anchored edge. Hide modules that do not fit as complete slots; do not shrink a widget’s content.</li>
+      <li>Clamp the center island between the edge islands to preserve their minimum separation.</li>
+    </ol>
+    <p>Hover focus remains sticky while the pointer crosses the gaps between islands and clears after it leaves the bar. Tray-drawer motion is tracked so an island follows the drawer’s geometry without a second lagging animation.</p>
+    <h3>Bar placement and state</h3>
+    <p>Supported positions are top, bottom, left, and right. Islands follows the configured bar position, Omarchy’s bar size and window rounding, the theme’s bar colors, and user toggles. A hidden bar is parked beyond the screen edge while preserving its surface; it is not destroyed and rebuilt on every reveal.</p>
+  </section>
+
+  <section class="section">
+    <h2>4. Interaction behavior</h2>
+    <div class="two-col">
+      <div>
+        <h3>Widget actions</h3>
+        <ul>
+          <li>Use configured Omarchy bar widgets and their normal click behavior.</li>
+          <li>Drag widgets between sections and reorder them; changes go through the host’s shell-config mutation API.</li>
+          <li>Open and switch between widget panels using Omarchy’s bar navigation and focused-monitor routing.</li>
+          <li>Show delayed tooltips and panel indicators on active modules.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Bar actions</h3>
+        <ul>
+          <li>Drag an empty part of the center area toward a screen edge to move the bar.</li>
+          <li>Double-click empty center space to toggle the clear/opaque bar background mode.</li>
+          <li>Track the host’s bar-hidden state and per-screen lifecycle.</li>
+        </ul>
+      </div>
+    </div>
+    <p>Animations use Omarchy’s duration helper and easing style so the global animations toggle is respected. Tray-following movement can disable the duplicate island animation while the tray itself is moving.</p>
+  </section>
+
+  <section class="section page">
+    <h2>5. Configuration</h2>
+    <p>All settings are optional and live under <code>bar.islands</code> in <code>~/.config/omarchy/shell.json</code>. No separate user database is created.</p>
+    <pre>{
+  "bar": {
+    "id": "neotech3000.islands",
+    "islands": {
+      "color": "auto",
+      "opacity": 1,
+      "transparentOpacity": 0.6,
+      "radius": -1,
+      "borderOpacity": 0.42,
+      "borderWidth": 1,
+      "padding": 10
+    }
+  }
+}</pre>
+    <table>
+      <thead><tr><th>Setting</th><th>Default</th><th>Accepted range / meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>color</code></td><td><code>#000000</code></td><td><code>#rrggbb</code> or <code>auto</code> to use the current theme bar background.</td></tr>
+        <tr><td><code>opacity</code></td><td>1</td><td>0–1 opacity for the normal island surface.</td></tr>
+        <tr><td><code>transparentOpacity</code></td><td>0.6</td><td>0–1 opacity when the bar background is set to <code>none</code>.</td></tr>
+        <tr><td><code>radius</code></td><td>-1</td><td>-1 follows Omarchy/Hyprland corner radius; non-negative values set a radius in pixels, capped to half the island thickness.</td></tr>
+        <tr><td><code>borderOpacity</code></td><td>0.42</td><td>0–1 opacity for the theme-accent border.</td></tr>
+        <tr><td><code>borderWidth</code></td><td>1</td><td>0–8 pixel border width; 0 disables the border.</td></tr>
+        <tr><td><code>padding</code></td><td>10</td><td>0–64 logical spacing units between the island edge and its modules.</td></tr>
+      </tbody>
+    </table>
+    <p>Color and radius values are validated and clamped. With <code>color: "auto"</code>, the island fill tracks the active Omarchy theme. The text contrast follows the island fill; in clear-background mode, Omarchy’s local text-color helper samples the wallpaper behind widget spans.</p>
+  </section>
+
+  <section class="section page">
+    <h2>6. Compatibility and host API</h2>
+    <ul>
+      <li>Declares support for Omarchy Quattro 4.5+; verify with the included test suite on each target release.</li>
+      <li>Reads Omarchy bar background configuration (<code>opaque</code>, <code>glassy</code>, or <code>none</code>) and handles legacy <code>transparent</code> configuration.</li>
+      <li>Uses <code>qs.Commons as Commons</code> and <code>Commons.Color</code> to avoid the Qt 6.12 <code>Color</code> singleton name collision.</li>
+      <li>Does not instantiate the removed <code>qs.Ui.ScreenMoveRemap</code>; Omarchy 4.6 / Hyprland 0.57 moves layer surfaces with their monitor.</li>
+      <li>Uses optional host facade members only when present, preserving compatibility where newer bar properties are absent.</li>
+      <li>Uses Omarchy’s normal layout regions and public plugin bar API rather than editing packaged Omarchy files.</li>
+    </ul>
+    <p>For detailed automated checks and their limits, see <code>docs/testing.md</code>. Automated checks do not replace a live visual check of each island, tray drawer, popup, tooltip, and drag path.</p>
+  </section>
+
+  <section class="section page">
+    <h2>7. Security, data, and limitations</h2>
+    <h3>Data and network behavior</h3>
+    <p>The plugin has no network client, telemetry, account integration, or remote content fetch. It reads Omarchy-provided configuration and local state, and invokes the local <code>omarchy-bar-text-color</code> helper to calculate foreground contrast. The helper is given fixed arguments and measured widget spans. The plugin does not fetch or execute downloaded code.</p>
+    <p>Omarchy shell plugins run as unsandboxed QML in the long-lived shell process. Islands uses host APIs for shell configuration changes and widget commands; custom command modules remain user-configured behavior and are not supplied by the plugin.</p>
+    <h3>Known host limitation</h3>
+    <p>Omarchy restricts service access for third-party replacement bars. A widget that depends on <code>bar.shell.serviceFor(...)</code> or private shell internals may not work correctly under Islands. The upstream project documents Den, Solfa, and OmaTasks as examples. This is a host security boundary and cannot be bypassed safely by the bar.</p>
+    <h3>Recovery</h3>
+    <ul>
+      <li>If the custom bar is not suitable, run <code>omarchy bar reset</code> to return to the stock bar.</li>
+      <li>If widgets disappear after a shell configuration reload, run <code>omarchy restart shell</code>.</li>
+      <li>Remove the fork with <code>omarchy plugin remove neotech3000.islands</code> after switching the bar back.</li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <h2>8. Installation and maintenance</h2>
+    <ol>
+      <li>Authenticate Git over HTTPS for the private repository with <code>gh auth setup-git</code> (once per machine).</li>
+      <li>Install with <code>omarchy plugin add https://github.com/Neotech3000/omarchy-islands.git --enable</code>.</li>
+      <li>Select the bar with <code>omarchy bar use neotech3000.islands</code>.</li>
+      <li>Return to the stock bar with <code>omarchy bar reset</code>.</li>
+    </ol>
+    <p>Update the plugin from its Git repository using the Omarchy plugin updater. Before publishing code changes, run <code>python3 test/run.py all</code>, review GitHub Actions, and manually inspect the live bar.</p>
+    <p class="small">Source references: <a href="https://github.com/DanielLob-o/Islands">upstream Islands</a> · <a href="https://github.com/omacom/omarchy">Omarchy</a>. MIT license and attribution are included in the repository.</p>
+  </section>
+</body>
+</html>
